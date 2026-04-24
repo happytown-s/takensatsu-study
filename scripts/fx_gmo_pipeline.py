@@ -52,11 +52,11 @@ CONFIG: dict[str, Any] = {
     "TRADE_SYMBOL": "USD_JPY",
     "MIN_UNITS": 100,
     "DEFAULT_UNITS": 200,
-    "SL_ATR_MULT": 1.5,
-    "TP_ATR_MULT": 2.0,
+    "SL_ATR_MULT": 0.5,
+    "TP_ATR_MULT": 1.0,
     "RR_RATIO": 1.5,            # Risk/Reward ratio for trade entries
-    "MAX_SL_PIPS": 30,          # Skip if SL distance > 30 pips
-    "MIN_TP_PIPS": 10,          # Skip if potential profit < 10 pips
+    "MAX_SL_PIPS": 50,          # Skip if SL distance > 50 pips
+    "MIN_TP_PIPS": 15,          # Skip if potential profit < 15 pips
     "API_BASE_URL": "https://forex-api.coin.z.com",
     "API_TIMEOUT": 10,
     "MAX_RETRIES": 3,
@@ -605,37 +605,39 @@ def place_ifdoco_order(
     size: int,
     entry_price: Optional[float] = None,
     entry_type: str = "LIMIT",
-    losscut_price: Optional[float] = None,
     take_profit_price: Optional[float] = None,
-    take_profit_type: str = "LIMIT",
     stop_loss_price: Optional[float] = None,
-    stop_loss_type: str = "STOP",
 ) -> dict[str, Any]:
-    """Place IFD-OCO order (entry + TP/SL simultaneously)."""
+    """Place IFD-OCO order (entry + TP/SL simultaneously).
+
+    GMO IFD-OCO API (/private/v1/ifoOrder) parameters:
+      firstSide:          "BUY" or "SELL"
+      firstExecutionType: "LIMIT", "STOP", or "MARKET"
+      firstSize:          position size (e.g. "100")
+      firstPrice:         entry price (omit for MARKET)
+      secondSize:         close size (usually same as firstSize)
+      secondLimitPrice:   take profit price
+      secondStopPrice:    stop loss price
+    """
     body: dict[str, Any] = {
         "symbol": symbol,
         "side": side,
-        "size": str(size),
-        "executionType": entry_type,
+        "firstSide": side,
+        "firstExecutionType": entry_type,
+        "firstSize": str(size),
+        "secondSize": str(size),
     }
-    if entry_price:
-        body["price"] = str(entry_price)
-    if losscut_price:
-        body["losscutPrice"] = str(losscut_price)
 
-    if take_profit_price or stop_loss_price:
-        settle: dict[str, Any] = {}
-        if take_profit_price:
-            settle["takeProfit"] = {
-                "executionType": take_profit_type,
-                "price": str(take_profit_price),
-            }
-        if stop_loss_price:
-            settle["stopLoss"] = {
-                "executionType": stop_loss_type,
-                "price": str(stop_loss_price),
-            }
-        body["settlePosition"] = [settle]
+    if entry_type == "MARKET":
+        # No firstPrice for market entry
+        pass
+    elif entry_price is not None:
+        body["firstPrice"] = str(entry_price)
+
+    if take_profit_price is not None:
+        body["secondLimitPrice"] = str(take_profit_price)
+    if stop_loss_price is not None:
+        body["secondStopPrice"] = str(stop_loss_price)
 
     return api_post("/private/v1/ifoOrder", body)
 
@@ -1172,8 +1174,8 @@ def calc_sltp(signal: str, entry_price: float, atr: float,
     if signal == "HOLD":
         return None, None
 
-    sl_dist = atr * 1.0
-    tp_dist = sl_dist * rr_ratio
+    sl_dist = atr * CONFIG["SL_ATR_MULT"]
+    tp_dist = sl_dist * CONFIG["TP_ATR_MULT"]
 
     if signal == "BUY":
         return round(entry_price - sl_dist, 3), round(entry_price + tp_dist, 3)
@@ -1495,9 +1497,7 @@ def cmd_trade(
         entry_price=price,
         entry_type="LIMIT",
         stop_loss_price=sl,
-        stop_loss_type="STOP",
         take_profit_price=tp,
-        take_profit_type="LIMIT",
     )
 
     resp_status = resp.get("status")
