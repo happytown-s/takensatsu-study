@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <rect x="24" y="24" width="464" height="464" rx="80" fill="#1e293b" opacity="0.5"/>
+  <!-- House icon -->
+  <path d="M256 170 L370 260 L345 260 L345 340 L295 340 L295 290 L217 290 L217 340 L167 340 L167 260 L142 260 Z" fill="#4ade80" opacity="0.9"/>
+  <!-- Door -->
+  <rect x="233" y="300" width="46" height="40" rx="3" fill="#0f172a" opacity="0.4"/>
+  <!-- Window -->
+  <rect x="180" y="275" width="25" height="20" rx="2" fill="#0f172a" opacity="0.3"/>
+  <rect x="307" y="275" width="25" height="20" rx="2" fill="#0f172a" opacity="0.3"/>
+  <rect x="196" y="345" width="120" height="6" rx="3" fill="#4ade80" opacity="0.6"/>
+</svg>

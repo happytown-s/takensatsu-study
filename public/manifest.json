@@ -1,0 +1,9 @@
+{
+  "name": "宅建 Study",
+  "short_name": "宅建",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "宅地建物取引士 対策アプリ"
+}
